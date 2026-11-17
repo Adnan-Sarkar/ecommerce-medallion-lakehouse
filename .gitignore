@@ -1,0 +1,27 @@
+
+# Raw and local synthetic data extracts
+*.csv
+*.parquet
+*.json.bak
+data_local/
+
+# Power BI backup & cache files
+*.pbix.bak
+*.pbit
+
+# Credentials, tokens, and environment variables
+.env
+.env.*
+*.token
+*.pem
+*.key
+databricks.cfg
+.databricks/
+
+# Python & OS artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db
