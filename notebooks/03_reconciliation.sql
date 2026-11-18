@@ -1,13 +1,13 @@
 -- Databricks notebook source
 -- ============================================================================
 -- 03_reconciliation.sql: Proof of Exact Row Accounting & Zero Bucket Overlap
--- Accounting Invariant:
---   Bronze Rows = Accepted Silver Rows + Quarantined Rows + Duplicate Losers
 -- ============================================================================
 
 USE CATALOG workspace;
 
 USE SCHEMA ecom_poc;
+
+-- COMMAND ----------
 
 -- 1. Executive Reconciliation Summary (Orders & Transactions)
 SELECT
@@ -98,6 +98,8 @@ SELECT
         )
     ) AS variance_must_be_zero;
 
+-- COMMAND ----------
+
 -- 2. Duplicate Breakdown: Exact Duplicate Rows vs. Duplicate Keys with Modified Payload
 SELECT
     'orders' AS dataset,
@@ -115,6 +117,8 @@ FROM dup_losers_transactions
 GROUP BY
     dup_type;
 
+-- COMMAND ----------
+
 -- 3. Example Winner vs. Loser Pairs for Orders
 SELECT
     s.order_id,
@@ -130,39 +134,47 @@ FROM
     JOIN dup_losers_orders d USING (order_id)
 LIMIT 10;
 
--- 4. Zero-Overlap Verification (Must return 0 rows for both datasets)
+-- COMMAND ----------
+
+-- 4. Zero-Overlap Verification (Returns 0 overlapping_rows for both datasets)
 SELECT
     'orders_overlap' AS check_name,
     COUNT(*) AS overlapping_rows
 FROM (
         SELECT _row_id
-        FROM silver_orders
-        UNION ALL
-        SELECT _row_id
-        FROM quarantine_orders
-        UNION ALL
-        SELECT _row_id
-        FROM dup_losers_orders
+        FROM (
+                SELECT _row_id
+                FROM silver_orders
+                UNION ALL
+                SELECT _row_id
+                FROM quarantine_orders
+                UNION ALL
+                SELECT _row_id
+                FROM dup_losers_orders
+            )
+        GROUP BY
+            _row_id
+        HAVING
+            COUNT(*) > 1
     )
-GROUP BY
-    _row_id
-HAVING
-    COUNT(*) > 1;
-
+UNION ALL
 SELECT
     'txns_overlap' AS check_name,
     COUNT(*) AS overlapping_rows
 FROM (
         SELECT _row_id
-        FROM silver_transactions
-        UNION ALL
-        SELECT _row_id
-        FROM quarantine_transactions
-        UNION ALL
-        SELECT _row_id
-        FROM dup_losers_transactions
-    )
-GROUP BY
-    _row_id
-HAVING
-    COUNT(*) > 1;
+        FROM (
+                SELECT _row_id
+                FROM silver_transactions
+                UNION ALL
+                SELECT _row_id
+                FROM quarantine_transactions
+                UNION ALL
+                SELECT _row_id
+                FROM dup_losers_transactions
+            )
+        GROUP BY
+            _row_id
+        HAVING
+            COUNT(*) > 1
+    );
