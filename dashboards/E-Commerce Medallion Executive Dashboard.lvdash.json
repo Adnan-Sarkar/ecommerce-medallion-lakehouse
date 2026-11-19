@@ -83,6 +83,27 @@
           }
         ]
       }
+    },
+    {
+      "name": "55304903",
+      "displayName": "payment_success_kpi",
+      "config": {
+        "version": "1.1",
+        "source": "SELECT ROUND(SUM(success_txns) * 100.0 / SUM(total_txns), 2) AS overall_payment_success_pct\r\nFROM workspace.ecom_poc.gold_payment_success",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all",
+            "displayName": "Count"
+          }
+        ]
+      }
     }
   ],
   "pages": [
@@ -235,11 +256,11 @@
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "98fca828",
+                  "datasetName": "55304903",
                   "fields": [
                     {
-                      "name": "avg(payment_success_rate)",
-                      "expression": "AVG(`payment_success_rate`)"
+                      "name": "sum(overall_payment_success_pct)",
+                      "expression": "SUM(`overall_payment_success_pct`)"
                     }
                   ],
                   "disaggregated": false
@@ -249,14 +270,16 @@
             "spec": {
               "frame": {
                 "showTitle": true,
-                "title": "Payment Success Rate"
+                "title": {
+                  "value": "Payment Success Rate",
+                  "fields": []
+                }
               },
               "version": 2,
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "avg(payment_success_rate)",
-                  "rowNumber": 0
+                  "fieldName": "sum(overall_payment_success_pct)"
                 }
               },
               "data": {
